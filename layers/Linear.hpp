@@ -36,7 +36,7 @@ public:
 
         Tensor dX = dy.mm(W_t);
 
-        Tensor bias_grad = dy.sum_rows();
+        Tensor bias_grad = dy.sum_cols();
 
         // TODO: look at the comment before
         bias.grad = bias_grad.data;

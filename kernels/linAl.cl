@@ -45,7 +45,7 @@ __kernel void transpose(const __global float* a, __global float* dest, const siz
     dest[row * N + col] = a[col * M + row];
 }
 
-__kernel void sum_rows_naive(const __global float* dY, __global float* db, const size_t batch_size, const size_t out_features) {
+__kernel void sum_cols_naive(const __global float* dY, __global float* db, const size_t batch_size, const size_t out_features) {
     int col = get_global_id(0);
 
     if(col >= out_features) return;

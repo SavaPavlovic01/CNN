@@ -142,21 +142,21 @@ public:
         return Tensor({shape[1], shape[0]}, dest);
     }
 
-    Tensor sum_rows() const {
+    Tensor sum_cols() const {
         auto& context = OpenCLContext::get();
         
-        auto kernel = context.get_kernel_by_name("sum_rows_naive");
+        auto kernel = context.get_kernel_by_name("sum_cols_naive");
 
-        cl_mem dest = context.allocateBuffer(shape[0] * sizeof(float));
+        cl_mem dest = context.allocateBuffer(shape[1] * sizeof(float));
 
         clSetKernelArg(kernel.value(), 0, sizeof(cl_mem), &data);
         clSetKernelArg(kernel.value(), 1, sizeof(cl_mem), &dest);
         clSetKernelArg(kernel.value(), 2, sizeof(size_t), &shape[0]);
         clSetKernelArg(kernel.value(), 3, sizeof(size_t), &shape[1]);
 
-        context.runKernel(kernel.value(), {shape[0]});
+        context.runKernel(kernel.value(), {shape[1]});
 
-        return Tensor({shape[0]}, dest);
+        return Tensor({shape[1]}, dest);
     }
 
     void zero_grad() {
