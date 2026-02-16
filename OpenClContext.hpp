@@ -108,7 +108,7 @@ public:
             &event);
 
         if (err != CL_SUCCESS) {
-            printf("yooo %d\n", err);
+            printf("failed to enqueue kernel %d\n", err);
             throw std::runtime_error("Failed to enqueue OpenCL kernel");
         }
         clFinish(queue);
@@ -166,7 +166,7 @@ private:
 
     void preloadKernels() {
         // add kernels here
-        std::vector<std::string> kernel_files = {"vecAdd.cl"};
+        std::vector<std::string> kernel_files = {"linAl.cl"};
         for(auto& file_name : kernel_files) {
             std::ifstream file(file_name);
             if(!file.is_open()) throw std::runtime_error("Failed to open kernel file");

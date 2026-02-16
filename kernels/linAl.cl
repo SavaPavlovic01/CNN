@@ -1,0 +1,37 @@
+__kernel void vecAdd(__global int* a, __global int* b, __global int* dest) {
+    int idx = get_global_id(0);
+    dest[idx] = a[idx] + b[idx];
+}
+
+
+__kernel void mm_naive(__global float* a, __global float* b, __global float* dest, const size_t M, const size_t N, const size_t C) {
+    int row = get_global_id(0);
+    int col = get_global_id(1);
+
+    if(row >= M || col >= C) return;
+
+    float res = 0.0f;
+    for(int i = 0; i < N; i++) {
+        res += a[row * N + i] * b[i * C + col];
+    }
+
+    dest[row * C + col] = res;
+}
+
+__kernel void add_bias(const __global float* a, const __global float* bias, __global float* dest, const size_t M, const size_t N) {
+    int row = get_global_id(0);
+    int col = get_global_id(1);
+
+    if(row >= M || col >= N) return;
+
+    dest[row * N + col] = a[row * N + col] + bias[col];
+}
+
+__kernel void add_bias_inplace(__global float* a, const __global float* bias, const size_t M, const size_t N) {
+    int row = get_global_id(0);
+    int col = get_global_id(1);
+
+    if(row >= M || col >= N) return;
+
+    a[row * N + col] += bias[col];
+}
