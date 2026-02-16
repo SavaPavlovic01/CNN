@@ -131,6 +131,11 @@ public:
         clEnqueueReadBuffer(queue, buffer, CL_TRUE, 0, size_in_bytes_to_read, dst, 0, nullptr, nullptr);
     }
 
+    void fillBuffer(cl_mem buffer, size_t elem_cnt, float value) {
+        std::vector<float> values(elem_cnt, value);
+        clEnqueueWriteBuffer(queue, buffer, CL_TRUE, 0, elem_cnt * sizeof(float), values.data(), 0, nullptr, nullptr);
+    }
+
     // PLS DONT USE THIS, JUST FOR TESTING
     void readInOneFloat(cl_mem buffer, uint64_t index, void* dst) {
         

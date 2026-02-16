@@ -35,3 +35,26 @@ __kernel void add_bias_inplace(__global float* a, const __global float* bias, co
 
     a[row * N + col] += bias[col];
 }
+
+__kernel void transpose(const __global float* a, __global float* dest, const size_t M, const size_t N) {
+    int row = get_global_id(0);
+    int col = get_global_id(1);
+    
+    if(row >= M || col >= N) return;
+
+    dest[row * N + col] = a[col * M + row];
+}
+
+__kernel void sum_rows_naive(const __global float* dY, __global float* db, const size_t batch_size, const size_t out_features) {
+    int col = get_global_id(0);
+
+    if(col >= out_features) return;
+
+    float sum = 0.0f;
+
+    for(int i = 0; i < batch_size; i++) {
+        sum += dY[i * out_features + col];
+    }
+
+    db[col] = sum;
+}

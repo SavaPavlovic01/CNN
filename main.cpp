@@ -2,13 +2,16 @@
 #include "OpenClContext.hpp"
 #include <vector>
 #include "Tensor.hpp"
+#include "Linear.hpp"
 
 int main() {
-    Tensor t = Tensor::randn({3, 3}, 53);
+    Linear lin(10, 10);
 
-    auto data = t.get_data();
+    Tensor dummy_data = Tensor::randn({10, 10});
 
-    for(int i{0}; i < 9; i++) {
-        std::cout<< data[i] << std::endl;
-    }
+    std::vector<float> dy_data(100, 1.0f);
+    Tensor dy = Tensor({10, 10}, dy_data);
+
+    auto out = lin.forward(dummy_data);
+    auto dx = lin.backward(dy);
 }

@@ -18,7 +18,7 @@ set(SOURCES
 
 include_directories(
     ${PROJECT_SOURCE_DIR}       
-    #${PROJECT_SOURCE_DIR}/storage
+    ${PROJECT_SOURCE_DIR}/layers
 )
 
 add_executable(cnn ${SOURCES})

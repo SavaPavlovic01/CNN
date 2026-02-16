@@ -17,6 +17,8 @@ public:
         }
     }
 
+    Tensor() {}
+
     Tensor(const std::vector<size_t> shape): shape(shape) {
         auto& context = OpenCLContext::get();
         calc_numel();
@@ -56,7 +58,7 @@ public:
         return dest;
     }
 
-    Tensor mm(const Tensor& t1) {
+    Tensor mm(const Tensor& t1) const {
         if(shape.size() != 2 || t1.shape.size() != 2)  {
             std::cout<<"Wrong size on one of the tensors" << std::endl;
             throw std::runtime_error("Wrong shape");
@@ -121,6 +123,44 @@ public:
         clSetKernelArg(kernel, 3, sizeof(size_t), &shape[1]);
 
         context.runKernel(kernel, shape);
+    }
+
+    Tensor transpose() {
+        auto& context = OpenCLContext::get();
+
+        auto kernel = context.get_kernel_by_name("transpose").value();
+
+        cl_mem dest = context.allocateBuffer(numel * sizeof(float));
+
+        clSetKernelArg(kernel, 0, sizeof(cl_mem), &data);
+        clSetKernelArg(kernel, 1, sizeof(cl_mem), &dest);
+        clSetKernelArg(kernel, 2, sizeof(size_t), &shape[0]);
+        clSetKernelArg(kernel, 3, sizeof(size_t), &shape[1]);
+
+        context.runKernel(kernel, shape);
+
+        return Tensor({shape[1], shape[0]}, dest);
+    }
+
+    Tensor sum_rows() const {
+        auto& context = OpenCLContext::get();
+        
+        auto kernel = context.get_kernel_by_name("sum_rows_naive");
+
+        cl_mem dest = context.allocateBuffer(shape[0] * sizeof(float));
+
+        clSetKernelArg(kernel.value(), 0, sizeof(cl_mem), &data);
+        clSetKernelArg(kernel.value(), 1, sizeof(cl_mem), &dest);
+        clSetKernelArg(kernel.value(), 2, sizeof(size_t), &shape[0]);
+        clSetKernelArg(kernel.value(), 3, sizeof(size_t), &shape[1]);
+
+        context.runKernel(kernel.value(), {shape[0]});
+
+        return Tensor({shape[0]}, dest);
+    }
+
+    void zero_grad() {
+        OpenCLContext::get().fillBuffer(grad, numel, 0.0f);
     }
 
 };
