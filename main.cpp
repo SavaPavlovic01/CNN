@@ -3,22 +3,63 @@
 #include <vector>
 #include "Tensor.hpp"
 #include "Linear.hpp"
+#include "ReLu.hpp"
+#include "Mse.hpp"
+
+
+void xor_example() {
+    // XOR inputs (4x2)
+    Tensor X({4, 2}, {
+        0, 0,
+        0, 1,
+        1, 0,
+        1, 1
+    });
+
+    // Targets (4x1)
+    Tensor Y({4, 1}, {
+        0,
+        1,
+        1,
+        0
+    });
+
+    Linear l1(2, 4);
+    ReLu relu;
+    Linear l2(4, 1);
+    MSE mse;
+
+    for (int epoch = 0; epoch < 2001; epoch++) {
+        // Forward
+        auto h1 = l1.forward(X);
+        auto a1 = relu.forward(h1);
+        auto out = l2.forward(a1);
+
+        float loss = mse.forward(out, Y);
+
+        // Backward
+        auto dloss = mse.backward();
+        auto d2 = l2.backward(dloss);
+        auto d1_relu = relu.backward(d2);
+        l1.backward(d1_relu);
+
+
+        // Update
+        float lr = 0.1;
+        l2.weight.sgd_update(lr);
+        l2.bias.sgd_update(lr);
+        l1.weight.sgd_update(lr);
+        l1.bias.sgd_update(lr);
+
+        if (epoch % 500 == 0) {
+            std::cout << "Epoch " << epoch
+                    << " Loss: " << loss << std::endl;
+        }
+    }
+
+
+}
 
 int main() {
-    Linear lin(10, 10);
-
-    Tensor dummy_data = Tensor::randn({10, 10});
-
-    std::vector<float> dy_data(100, 1.0f);
-    Tensor dy = Tensor({10, 10}, dy_data);
-
-    auto out = lin.forward(dummy_data);
-    auto dx = lin.backward(dy);
-
-    Tensor test({2, 3}, {1, 2, 3, 4, 5, 6});
-    auto test_res = test.sum_cols();
-    auto test_data = test_res.get_data();
-    for(int i{0}; i < 3; i++ ) {
-        printf("%f\n", test_data[i]);
-    }
+    xor_example();
 }

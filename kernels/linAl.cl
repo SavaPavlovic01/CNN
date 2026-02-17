@@ -37,12 +37,12 @@ __kernel void add_bias_inplace(__global float* a, const __global float* bias, co
 }
 
 __kernel void transpose(const __global float* a, __global float* dest, const size_t M, const size_t N) {
-    int row = get_global_id(0);
-    int col = get_global_id(1);
+    int i = get_global_id(0);
+    int j = get_global_id(1);
     
-    if(row >= M || col >= N) return;
+    if(i >= M || j >= N) return;
 
-    dest[row * N + col] = a[col * M + row];
+    dest[j * M + i] = a[i * N + j];
 }
 
 __kernel void sum_cols_naive(const __global float* dY, __global float* db, const size_t batch_size, const size_t out_features) {
@@ -57,4 +57,45 @@ __kernel void sum_cols_naive(const __global float* dY, __global float* db, const
     }
 
     db[col] = sum;
+}
+
+__kernel void relu(const __global float* a, global float* dest, const size_t numel) {
+    int idx = get_global_id(0);
+
+    if(idx >= numel) return;
+
+    dest[idx] = a[idx] > 0 ? a[idx] : 0.0f; 
+}
+
+__kernel void relu_backwards(const __global float* x, const __global float* grad_out, __global float* grad_in, const size_t numel) {
+    int idx = get_global_id(0);
+
+    if(idx >= numel) return;
+
+    grad_in[idx] = x[idx] > 0.0f ? grad_out[idx] : 0.0f;
+}
+
+__kernel void mse_naive(const __global float* pred, const __global float* target, __global float* out, const size_t size) {
+    int idx = get_global_id(0);
+
+    if(idx >= size) return;
+
+    float diff = pred[idx] - target[idx];
+    out[idx] = diff * diff;
+}
+
+__kernel void mse_backward(const __global float* pred, const __global float* target, __global float* grad, const size_t size, const float scale) {
+    int idx = get_global_id(0);
+
+    if(idx > size) return;
+
+    grad[idx] = scale * (pred[idx] - target[idx]);
+}
+
+__kernel void sgd_update(__global float* x, const __global float* grad, const size_t numel, const float lr) {
+    int idx = get_global_id(0);
+
+    if(idx >= numel) return;
+
+    x[idx] -= grad[idx] * lr;
 }

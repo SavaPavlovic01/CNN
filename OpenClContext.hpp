@@ -123,7 +123,7 @@ public:
         char name[256];
         size_t size = 0;
         clGetKernelInfo(kernel, CL_KERNEL_FUNCTION_NAME, sizeof(name), name, &size);
-        std::cout<< name<<" Runtime "<<elapsed_ms<<std::endl;
+        //std::cout<< name<<" Runtime "<<elapsed_ms<<std::endl;
         return elapsed_ms;
     }
 
