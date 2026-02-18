@@ -6,6 +6,7 @@
 #include "ReLu.hpp"
 #include "Mse.hpp"
 
+#define XOR_EPOCHS 2000
 
 void xor_example() {
     // XOR inputs (4x2)
@@ -29,7 +30,7 @@ void xor_example() {
     Linear l2(4, 1);
     MSE mse;
 
-    for (int epoch = 0; epoch < 2001; epoch++) {
+    for (int epoch = 0; epoch <= XOR_EPOCHS; epoch++) {
         // Forward
         auto h1 = l1.forward(X);
         auto a1 = relu.forward(h1);

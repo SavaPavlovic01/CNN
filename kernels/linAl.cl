@@ -99,3 +99,74 @@ __kernel void sgd_update(__global float* x, const __global float* grad, const si
 
     x[idx] -= grad[idx] * lr;
 }
+
+__kernel void conv2d_forward_naive(
+    __global const float* input_tensor,      // (batch, in_channels, in_height, in_width)
+    __global const float* weight_tensor,     // (out_channels, in_channels, kernel_h, kernel_w)
+    __global const float* bias_tensor,       // (out_channels)
+    __global float* output_tensor,           // (batch, out_channels, out_height, out_width)
+
+    int batch_size,
+    int in_channels,
+    int in_height,
+    int in_width,
+
+    int out_channels,
+    int kernel_size)
+{
+    int batch_index   = get_global_id(0);
+    int out_channel   = get_global_id(1);
+    int spatial_index = get_global_id(2);
+
+    int out_height = in_height - kernel_size + 1;
+    int out_width  = in_width  - kernel_size + 1;
+
+    if (batch_index >= batch_size ||
+        out_channel >= out_channels ||
+        spatial_index >= out_height * out_width)
+        return;
+
+    int out_y = spatial_index / out_width;
+    int out_x = spatial_index % out_width;
+
+    float accumulator = 0.0f;
+
+    for (int in_channel = 0; in_channel < in_channels; in_channel++) {
+
+        for (int kernel_y = 0; kernel_y < kernel_size; kernel_y++) {
+            for (int kernel_x = 0; kernel_x < kernel_size; kernel_x++) {
+
+                int input_y = out_y + kernel_y;
+                int input_x = out_x + kernel_x;
+
+
+                int input_index =
+                    batch_index * (in_channels * in_height * in_width)
+                  + in_channel  * (in_height * in_width)
+                  + input_y     * in_width
+                  + input_x;
+
+
+                int weight_index =
+                    out_channel * (in_channels * kernel_size * kernel_size)
+                  + in_channel  * (kernel_size * kernel_size)
+                  + kernel_y    * kernel_size
+                  + kernel_x;
+
+                accumulator +=
+                    input_tensor[input_index] *
+                    weight_tensor[weight_index];
+            }
+        }
+    }
+
+
+    int output_index =
+        batch_index * (out_channels * out_height * out_width)
+      + out_channel * (out_height * out_width)
+      + out_y       * out_width
+      + out_x;
+
+    output_tensor[output_index] =
+        accumulator + bias_tensor[out_channel];
+}
