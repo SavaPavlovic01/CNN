@@ -162,6 +162,21 @@ public:
             return "";
     }
 
+    template<typename T>
+    cl_int setOneArg(cl_kernel kernel, cl_uint index, const T& value) {
+        return clSetKernelArg(kernel, index, sizeof(T), &value);
+    }
+
+    template<typename... Args>
+    cl_int setArgs(cl_kernel kernel, Args&&... args) {
+        cl_uint index = 0;
+        cl_int err = CL_SUCCESS;
+
+        ((err = clSetKernelArg(kernel, index++, sizeof(args), &args)), ...);
+
+        return err;
+    }
+
     cl_platform_id platform;
     cl_device_id device;
     cl_context context;

@@ -106,48 +106,48 @@ __kernel void conv2d_forward_naive(
     __global const float* bias_tensor,       // (out_channels)
     __global float* output_tensor,           // (batch, out_channels, out_height, out_width)
 
-    int batch_size,
-    int in_channels,
-    int in_height,
-    int in_width,
+    const size_t batch_size,
+    const size_t in_channels,
+    const size_t in_height,
+    const size_t in_width,
 
-    int out_channels,
-    int kernel_size)
+    const size_t out_channels,
+    const size_t kernel_size)
 {
-    int batch_index   = get_global_id(0);
-    int out_channel   = get_global_id(1);
-    int spatial_index = get_global_id(2);
+    size_t batch_index   = get_global_id(0);
+    size_t out_channel   = get_global_id(1);
+    size_t spatial_index = get_global_id(2);
 
-    int out_height = in_height - kernel_size + 1;
-    int out_width  = in_width  - kernel_size + 1;
+    size_t out_height = in_height - kernel_size + 1;
+    size_t out_width  = in_width  - kernel_size + 1;
 
     if (batch_index >= batch_size ||
         out_channel >= out_channels ||
         spatial_index >= out_height * out_width)
         return;
 
-    int out_y = spatial_index / out_width;
-    int out_x = spatial_index % out_width;
+    size_t out_y = spatial_index / out_width;
+    size_t out_x = spatial_index % out_width;
 
     float accumulator = 0.0f;
 
-    for (int in_channel = 0; in_channel < in_channels; in_channel++) {
+    for (size_t in_channel = 0; in_channel < in_channels; in_channel++) {
 
-        for (int kernel_y = 0; kernel_y < kernel_size; kernel_y++) {
-            for (int kernel_x = 0; kernel_x < kernel_size; kernel_x++) {
+        for (size_t kernel_y = 0; kernel_y < kernel_size; kernel_y++) {
+            for (size_t kernel_x = 0; kernel_x < kernel_size; kernel_x++) {
 
-                int input_y = out_y + kernel_y;
-                int input_x = out_x + kernel_x;
+                size_t input_y = out_y + kernel_y;
+                size_t input_x = out_x + kernel_x;
 
 
-                int input_index =
+                size_t input_index =
                     batch_index * (in_channels * in_height * in_width)
                   + in_channel  * (in_height * in_width)
                   + input_y     * in_width
                   + input_x;
 
 
-                int weight_index =
+                size_t weight_index =
                     out_channel * (in_channels * kernel_size * kernel_size)
                   + in_channel  * (kernel_size * kernel_size)
                   + kernel_y    * kernel_size
@@ -161,7 +161,7 @@ __kernel void conv2d_forward_naive(
     }
 
 
-    int output_index =
+    size_t output_index =
         batch_index * (out_channels * out_height * out_width)
       + out_channel * (out_height * out_width)
       + out_y       * out_width

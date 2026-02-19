@@ -2,6 +2,8 @@
 #include  "OpenClContext.hpp"
 #include <random>
 
+
+
 class Tensor {
 public:
     std::vector<size_t> shape;
@@ -30,7 +32,7 @@ public:
         auto& context = OpenCLContext::get();
         calc_numel();
 
-        this->data = context.allocateBuffer(numel * sizeof(float), CL_MEM_READ_WRITE | CL_MEM_USE_HOST_PTR, (void*)data.data());
+        this->data = context.allocateBuffer(numel * sizeof(float), CL_MEM_READ_WRITE | CL_MEM_COPY_HOST_PTR, (void*)data.data());
     }
 
     static Tensor randn(const std::vector<size_t> shape, int seed = 42, float scale = 1.0f) {
@@ -201,6 +203,27 @@ public:
         clSetKernelArg(kernel, 3, sizeof(float), &lr);
 
         context.runKernel(kernel, {numel});
+    }
+
+    Tensor conv2d(const Tensor& kernel, const Tensor& bias, const size_t kernel_size) const {
+        if(shape.size() != 4 || kernel.shape.size() != 4) {
+            printf("someone has a wrong shape\n");
+            throw std::runtime_error("shape error");
+        }
+        auto& context = OpenCLContext::get();
+        
+        auto cl_kernel = context.get_kernel_by_name("conv2d_forward_naive").value();
+
+        size_t out_height = shape[2] - kernel_size + 1;
+        size_t out_widht = shape[3] - kernel_size + 1;
+
+        size_t out_size = shape[0] * bias.shape[0] * out_height * out_widht;
+        cl_mem out_data = context.allocateBuffer(out_size * sizeof(float));
+        cl_int temp = context.setArgs(cl_kernel, data, kernel.data, bias.data, out_data, shape[0], shape[1], shape[2], shape[3], kernel.shape[0], kernel_size);
+
+        context.runKernel(cl_kernel, {shape[0], bias.shape[0], out_height * out_widht});
+
+        return Tensor({shape[0], bias.shape[0], out_height, out_widht}, out_data);
     }
 
 };

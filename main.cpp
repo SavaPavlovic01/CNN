@@ -62,5 +62,15 @@ void xor_example() {
 }
 
 int main() {
-    xor_example();
+    std::vector<float> X_data;
+    for(int i{0}; i < 16; i++) X_data.push_back(i + 1);
+    Tensor X({2, 2, 2, 2}, X_data);
+    Tensor Y({1, 2, 1, 1}, {1, 2});
+    Tensor zeros = Tensor::zeros({1});
+
+    Tensor test = X.conv2d(Y, zeros, 1);
+    std::vector<float> test_data = test.get_data();
+    for(int i{0}; i < test.numel; i++) {
+        printf("%f\n", test_data[i]);
+    }
 }
