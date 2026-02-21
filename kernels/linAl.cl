@@ -339,3 +339,68 @@ __kernel void conv2d_backward_input_naive(
 
     dX_tensor[input_index] = accumulator;
 }
+
+__kernel void maxpool2d_forward_naive(
+    __global const float* input,
+    __global float* output,
+
+    const size_t batch_size,
+    const size_t num_channels,
+
+    const size_t input_height,
+    const size_t input_width,
+
+    const size_t pool_height,
+    const size_t pool_width,
+
+    const size_t stride_height,
+    const size_t stride_width,
+
+    const size_t output_height,
+    const size_t output_width
+)
+{
+    int out_x = get_global_id(0);
+    int out_y = get_global_id(1);
+    int bc    = get_global_id(2);
+
+    if (out_x >= output_width ||
+        out_y >= output_height ||
+        bc >= batch_size * num_channels)
+        return;
+
+    int batch   = bc / num_channels;
+    int channel = bc % num_channels;
+
+    int input_start_y = out_y * stride_height;
+    int input_start_x = out_x * stride_width;
+
+    float max_value = -1e20f;
+
+    for (int ky = 0; ky < pool_height; ky++) {
+        for (int kx = 0; kx < pool_width; kx++) {
+
+            int input_y = input_start_y + ky;
+            int input_x = input_start_x + kx;
+
+            int input_index =
+                batch * (num_channels * input_height * input_width) +
+                channel * (input_height * input_width) +
+                input_y * input_width +
+                input_x;
+
+            float value = input[input_index];
+
+            if (value > max_value)
+                max_value = value;
+        }
+    }
+
+    int output_index =
+        batch * (num_channels * output_height * output_width) +
+        channel * (output_height * output_width) +
+        out_y * output_width +
+        out_x;
+
+    output[output_index] = max_value;
+}
