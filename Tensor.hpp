@@ -50,12 +50,16 @@ public:
     }
 
     static Tensor zeros(const std::vector<size_t> shape) {
+        return Tensor::fill(shape, 0.0f);
+    }
+
+    static Tensor fill(const std::vector<size_t> shape, const float fill) {
         size_t numel = 1;
         for(auto& s: shape) numel *= s;
 
         auto& context = OpenCLContext::get();
         cl_mem buffer = context.allocateBuffer(numel * sizeof(float));
-        context.fillBuffer(buffer, numel, 0.0f);
+        context.fillBuffer(buffer, numel, fill);
 
         return Tensor(shape, buffer);
     }
@@ -224,6 +228,26 @@ public:
         context.runKernel(cl_kernel, {shape[0], bias.shape[0], out_height * out_widht});
 
         return Tensor({shape[0], bias.shape[0], out_height, out_widht}, out_data);
+    }
+
+    void dump_grad() const {
+        auto& context = OpenCLContext::get();
+        std::vector<float> buf(numel);
+        context.readGpuBuffer(grad, numel * sizeof(float), buf.data());
+        printf("dumping grad\n");
+        for(auto& val : buf) {
+            printf("%f\n", val);
+        }
+    }
+
+    void dump_value() const {
+        auto& context = OpenCLContext::get();
+        std::vector<float> buf(numel);
+        context.readGpuBuffer(data, numel * sizeof(float), buf.data());
+        printf("dumping value\n");
+        for(auto& val : buf) {
+            printf("%f\n", val);
+        }
     }
 
 };

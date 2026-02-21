@@ -5,6 +5,7 @@
 #include "Linear.hpp"
 #include "ReLu.hpp"
 #include "Mse.hpp"
+#include "Conv2d.hpp"
 
 #define XOR_EPOCHS 2000
 
@@ -68,7 +69,15 @@ int main() {
     Tensor Y({1, 2, 1, 1}, {1, 2});
     Tensor zeros = Tensor::zeros({1});
 
-    Tensor test = X.conv2d(Y, zeros, 1);
+    Conv2d convLayer(Y, 1);
+
+    Tensor test = convLayer.forward(X); 
+    Tensor ones = Tensor::fill({2, 1, 2, 2}, 1.0f);
+    auto grad = convLayer.backward(ones);
+    convLayer.dump_grads();
+    grad.dump_value();
+    printf("===================================\n");
+
     std::vector<float> test_data = test.get_data();
     for(int i{0}; i < test.numel; i++) {
         printf("%f\n", test_data[i]);

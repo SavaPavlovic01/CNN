@@ -128,7 +128,11 @@ public:
     }
 
     void readGpuBuffer(cl_mem buffer, size_t size_in_bytes_to_read, void* dst) {
-        clEnqueueReadBuffer(queue, buffer, CL_TRUE, 0, size_in_bytes_to_read, dst, 0, nullptr, nullptr);
+        cl_int code = clEnqueueReadBuffer(queue, buffer, CL_TRUE, 0, size_in_bytes_to_read, dst, 0, nullptr, nullptr);
+        if(code != CL_SUCCESS) {
+            printf("failed to read buffer $d", code);
+            throw std::runtime_error("failed to read buffer");
+        }
     }
 
     void fillBuffer(cl_mem buffer, size_t elem_cnt, float value) {

@@ -170,3 +170,172 @@ __kernel void conv2d_forward_naive(
     output_tensor[output_index] =
         accumulator + bias_tensor[out_channel];
 }
+
+__kernel void conv2d_backward_bias_naive(
+    __global const float* dY,    // (batch, out_channels, out_height, out_width)
+    __global float* db,          // (out_channels)
+    const size_t batch_size,
+    const size_t out_channels,
+    const size_t out_height,
+    const size_t out_width
+) {
+    int oc = get_global_id(0);  
+
+    if (oc >= out_channels)
+        return;
+
+    float sum = 0.0f;
+
+    for (int b = 0; b < batch_size; b++) {
+        for (int h = 0; h < out_height; h++) {
+            for (int w = 0; w < out_width; w++) {
+                int idx = b * (out_channels * out_height * out_width)
+                        + oc * (out_height * out_width)
+                        + h * out_width
+                        + w;
+
+                sum += dY[idx];
+            }
+        }
+    }
+
+    db[oc] = sum;
+}
+
+__kernel void conv2d_backward_weight_naive(
+    __global const float* input_tensor,   // (batch, in_channels, in_height, in_width)
+    __global const float* dY_tensor,      // (batch, out_channels, out_height, out_width)
+    __global float* dW_tensor,            // (out_channels, in_channels, kernel_size, kernel_size)
+
+    const size_t batch_size,
+    const size_t in_channels,
+    const size_t in_height,
+    const size_t in_width,
+
+    const size_t out_channels,
+    const size_t out_height,
+    const size_t out_width,
+
+    const size_t kernel_size)
+{
+    int out_channel = get_global_id(0);
+    int in_channel  = get_global_id(1);
+    int kernel_idx  = get_global_id(2);
+
+    if (out_channel >= out_channels ||
+        in_channel  >= in_channels)
+        return;
+
+    int kernel_y = kernel_idx / kernel_size;
+    int kernel_x = kernel_idx % kernel_size;
+
+    if (kernel_y >= kernel_size || kernel_x >= kernel_size)
+        return;
+
+    float accumulator = 0.0f;
+
+    for (int b = 0; b < batch_size; b++) {
+        for (int out_y = 0; out_y < out_height; out_y++) {
+            for (int out_x = 0; out_x < out_width; out_x++) {
+
+                int input_y = out_y + kernel_y;
+                int input_x = out_x + kernel_x;
+
+                int input_index =
+                    b * (in_channels * in_height * in_width)
+                  + in_channel * (in_height * in_width)
+                  + input_y * in_width
+                  + input_x;
+
+                int dY_index =
+                    b * (out_channels * out_height * out_width)
+                  + out_channel * (out_height * out_width)
+                  + out_y * out_width
+                  + out_x;
+
+                accumulator +=
+                    input_tensor[input_index] *
+                    dY_tensor[dY_index];
+            }
+        }
+    }
+
+    int weight_index =
+        out_channel * (in_channels * kernel_size * kernel_size)
+      + in_channel * (kernel_size * kernel_size)
+      + kernel_y * kernel_size
+      + kernel_x;
+
+    dW_tensor[weight_index] = accumulator;
+}
+
+__kernel void conv2d_backward_input_naive(
+    __global const float* dY_tensor,      // (batch, out_channels, out_height, out_width)
+    __global const float* weight_tensor,  // (out_channels, in_channels, kernel_size, kernel_size)
+    __global float* dX_tensor,            // (batch, in_channels, in_height, in_width)
+
+    const size_t batch_size,
+    const size_t in_channels,
+    const size_t in_height,
+    const size_t in_width,
+
+    const size_t out_channels,
+    const size_t out_height,
+    const size_t out_width,
+
+    const size_t kernel_size)
+{
+    int batch_index = get_global_id(0);
+    int in_channel  = get_global_id(1);
+    int spatial_index = get_global_id(2);
+
+    if (batch_index >= batch_size ||
+        in_channel  >= in_channels)
+        return;
+
+    int h = spatial_index / in_width;
+    int w = spatial_index % in_width;
+
+    if (h >= in_height || w >= in_width)
+        return;
+
+    float accumulator = 0.0f;
+
+    for (int out_channel = 0; out_channel < out_channels; out_channel++) {
+        for (int kernel_y = 0; kernel_y < kernel_size; kernel_y++) {
+            for (int kernel_x = 0; kernel_x < kernel_size; kernel_x++) {
+
+                int out_y = h - kernel_y;
+                int out_x = w - kernel_x;
+
+                if (out_y >= 0 && out_y < out_height &&
+                    out_x >= 0 && out_x < out_width) {
+
+                    int dY_index =
+                        batch_index * (out_channels * out_height * out_width)
+                      + out_channel * (out_height * out_width)
+                      + out_y * out_width
+                      + out_x;
+
+                    int weight_index =
+                        out_channel * (in_channels * kernel_size * kernel_size)
+                      + in_channel  * (kernel_size * kernel_size)
+                      + kernel_y    * kernel_size
+                      + kernel_x;
+
+                    accumulator +=
+                        dY_tensor[dY_index] *
+                        weight_tensor[weight_index];
+                }
+            }
+        }
+    }
+
+    int input_index =
+        batch_index * (in_channels * in_height * in_width)
+      + in_channel * (in_height * in_width)
+      + h * in_width
+      + w;
+
+    dX_tensor[input_index] = accumulator;
+}
