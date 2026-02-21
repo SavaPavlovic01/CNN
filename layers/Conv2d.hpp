@@ -53,14 +53,10 @@ public:
         context.runKernel(w_kern, {kernels.shape[0], kernels.shape[1], kernels.shape[2] * kernels.shape[3]});
         kernels.grad = dw;
 
-        printf("starting with input\n");
         auto x_kern = context.get_kernel_by_name("conv2d_backward_input_naive").value();
         auto dx = context.allocateBuffer(input.numel * sizeof(float));
-        printf("allocated buffer\n");
         context.setArgs(x_kern, dy.data, kernels.data, dx, input.shape[0], input.shape[1], input.shape[2], input.shape[3], bias.shape[0], out_height, out_width, kernel_size);
-        printf("set args\n");
         context.runKernel(x_kern, {input.shape[0], input.shape[1], input.shape[2] * input.shape[3]});
-        printf("done\n");
         return Tensor(input.shape, dx);
         
     }
