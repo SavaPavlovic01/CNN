@@ -343,6 +343,7 @@ __kernel void conv2d_backward_input_naive(
 __kernel void maxpool2d_forward_naive(
     __global const float* input,
     __global float* output,
+    __global size_t* argmax_index,
 
     const size_t batch_size,
     const size_t num_channels,
@@ -376,6 +377,7 @@ __kernel void maxpool2d_forward_naive(
     int input_start_x = out_x * stride_width;
 
     float max_value = -1e20f;
+    size_t max_index = 0;
 
     for (int ky = 0; ky < pool_height; ky++) {
         for (int kx = 0; kx < pool_width; kx++) {
@@ -391,8 +393,10 @@ __kernel void maxpool2d_forward_naive(
 
             float value = input[input_index];
 
-            if (value > max_value)
+            if (value > max_value) {
                 max_value = value;
+                max_index = input_index;
+            }
         }
     }
 
@@ -403,4 +407,30 @@ __kernel void maxpool2d_forward_naive(
         out_x;
 
     output[output_index] = max_value;
+    argmax_index[output_index] = max_index;
+}
+
+__kernel void maxpool2d_backward_naive(
+    __global const float* dy,
+    __global float* dInput,
+    __global const int* argmax,
+
+    const int total_input_elements,
+    const int total_output_elements
+)
+{
+    int input_id = get_global_id(0);
+
+    if (input_id >= total_input_elements)
+        return;
+
+    float grad_sum = 0.0f;
+
+    for (int o = 0; o < total_output_elements; o++) {
+        if (argmax[o] == input_id) {
+            grad_sum += dy[o];
+        }
+    }
+
+    dInput[input_id] = grad_sum;
 }

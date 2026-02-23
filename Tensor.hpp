@@ -11,6 +11,7 @@ public:
 
     cl_mem data;
     cl_mem grad;
+    cl_mem aux_data = nullptr;
 
     void calc_numel() {
         numel = 1;
@@ -258,11 +259,15 @@ public:
         size_t new_height = (shape[2] - pool_height) / stride_height + 1;
         size_t new_width = (shape[3] - pool_width) / stride_width + 1;
 
-        cl_mem dest = context.allocateBuffer(shape[0] * shape[1] * new_height * new_width * sizeof(float));
+        size_t buf_sizes = shape[0] * shape[1] * new_height * new_width * sizeof(float);
+        cl_mem dest = context.allocateBuffer(buf_sizes);
+        cl_mem argmax = context.allocateBuffer(buf_sizes);
 
-        context.setArgs(kernel, data, dest, shape[0], shape[1], shape[2], shape[3], pool_height, pool_width, stride_height, stride_width, new_height, new_width);
+        context.setArgs(kernel, data, dest, argmax, shape[0], shape[1], shape[2], shape[3], pool_height, pool_width, stride_height, stride_width, new_height, new_width);
         context.runKernel(kernel, {new_width, new_height, shape[0] * shape[1]});
-        return Tensor({shape[0], shape[1], new_height, new_width}, dest);
+        Tensor ret = Tensor({shape[0], shape[1], new_height, new_width}, dest);
+        ret.aux_data = argmax;
+        return ret;
     }
 
 };
