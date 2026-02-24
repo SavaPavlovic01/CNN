@@ -10,7 +10,7 @@ public:
     size_t kernel_size;
 
     Conv2d(size_t in_channels, size_t out_channels, size_t kernel_size): kernel_size(kernel_size) {
-        kernels = Tensor::randn({in_channels, out_channels, kernel_size, kernel_size});
+        kernels = Tensor::randn({in_channels, out_channels, kernel_size, kernel_size}, 42, 0.1);
         bias = Tensor::zeros({out_channels});
     }
 

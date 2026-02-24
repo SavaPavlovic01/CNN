@@ -173,12 +173,12 @@ static void dot_center() {
     MaxPool pool2{};
 
     Flatten flat{};
-    Linear linear1(64, 32);
+    Linear linear1(64, 32, 0.1);
     ReLu relu3{};
-    Linear linear2(32, 2);
+    Linear linear2(32, 2, 0.1);
     MSE mse{};
 
-    size_t epochs = 1;
+    size_t epochs = 400;
     for(size_t i{0}; i < epochs; i++) {
         auto conv1_out = conv1.forward(X);
         auto relu1_out = relu1.forward(conv1_out);
@@ -194,7 +194,30 @@ static void dot_center() {
         auto linear2_out = linear2.forward(relu3_out);
 
         float loss = mse.forward(linear2_out, Y);
+        printf("epoch %zu: loss %f\n", i, loss);
 
-        printf("loss %f\n", loss);
+        auto dy = mse.backward();
+        auto dy1 = linear2.backward(dy);
+        auto dy2 = relu3.backward(dy1);
+        auto dy3 = linear1.backward(dy2);
+        auto dy4 = flat.backward(dy3);
+        auto dy5 = pool2.backward(dy4);
+        auto dy6 = relu2.backward(dy5);
+        auto dy7 = conv2.backward(dy6);
+        auto dy8 = pool1.backward(dy7);
+        auto dy9 = relu1.backward(dy8);
+        conv1.backward(dy9);
+
+        linear2.weight.sgd_update();
+        linear2.bias.sgd_update();
+
+        linear1.weight.sgd_update();
+        linear1.bias.sgd_update();
+
+        conv2.kernels.sgd_update();
+        conv2.bias.sgd_update();
+
+        conv1.kernels.sgd_update();
+        conv1.bias.sgd_update();
     }
 }
