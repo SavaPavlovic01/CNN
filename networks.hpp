@@ -31,20 +31,17 @@ static void xor_mlp() {
     MSE mse;
 
     for (int epoch = 0; epoch <= XOR_EPOCHS; epoch++) {
-        // Forward
         auto h1 = l1.forward(X);
         auto a1 = relu.forward(h1);
         auto out = l2.forward(a1);
 
         float loss = mse.forward(out, Y);
 
-        // Backward
         auto dloss = mse.backward();
         auto d2 = l2.backward(dloss);
         auto d1_relu = relu.backward(d2);
         l1.backward(d1_relu);
 
-        // Update
         float lr = 0.1;
         l2.weight.sgd_update(lr);
         l2.bias.sgd_update(lr);
