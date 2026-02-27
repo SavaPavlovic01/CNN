@@ -9,7 +9,6 @@
 #define XOR_EPOCHS 2000
 
 static void xor_mlp() {
-    // XOR inputs (4x2)
     Tensor X({4, 2}, {
         0, 0,
         0, 1,
@@ -17,7 +16,6 @@ static void xor_mlp() {
         1, 1
     });
 
-    // Targets (4x1)
     Tensor Y({4, 1}, {
         0,
         1,
