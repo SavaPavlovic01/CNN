@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-#define XOR_EPOCHS 2000
+#define XOR_EPOCHS 3000
 
 static void xor_mlp() {
     Tensor X({4, 2}, {
