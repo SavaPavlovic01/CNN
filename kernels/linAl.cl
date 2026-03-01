@@ -481,57 +481,64 @@ __kernel void im2col_kernel(
     output[row * N + col] = val;
 }
 
-__kernel void conv2d_fused(
-    __global float* input,     
-    __global float* weights,   
-    __global float* output,    
 
+__kernel void conv2d_fused(
+    __global float* input,
+    __global float* weights,
+    __global float* output,
+
+    const size_t N,
     const size_t C,
     const size_t H,
     const size_t W,
+
+    const size_t OC,
     const size_t KH,
     const size_t KW,
-    const size_t OC,
+
     const size_t OH,
     const size_t OW,
+
     const size_t stride,
     const size_t padding
 )
 {
-    int out_channel = get_global_id(0);
-    int out_row     = get_global_id(1);
-    int out_col     = get_global_id(2);
+    int ow = get_global_id(0);
+    int oh = get_global_id(1);
 
-    if (out_channel >= OC || out_row >= OH || out_col >= OW)
+    int nc_oc = get_global_id(2);
+
+    int batch = nc_oc / OC;
+    int out_channel = nc_oc % OC;
+
+    if (batch >= N || oh >= OH || ow >= OW)
         return;
 
     float sum = 0.0f;
 
     for (int in_channel = 0; in_channel < C; in_channel++)
     {
-        for (int kernel_row = 0; kernel_row < KH; kernel_row++)
+        for (int kh = 0; kh < KH; kh++)
         {
-            for (int kernel_col = 0; kernel_col < KW; kernel_col++)
+            for (int kw = 0; kw < KW; kw++)
             {
-                int input_row =
-                    out_row * stride + kernel_row - padding;
+                int ih = oh * stride + kh - padding;
+                int iw = ow * stride + kw - padding;
 
-                int input_col =
-                    out_col * stride + kernel_col - padding;
-
-                if (input_row >= 0 && input_row < H &&
-                    input_col >= 0 && input_col < W)
+                if (ih >= 0 && ih < H &&
+                    iw >= 0 && iw < W)
                 {
                     int input_index =
-                        in_channel * H * W +
-                        input_row  * W +
-                        input_col;
+                        batch * (C * H * W) +
+                        in_channel * (H * W) +
+                        ih * W +
+                        iw;
 
                     int weight_index =
                         out_channel * (C * KH * KW) +
-                        in_channel  * (KH * KW) +
-                        kernel_row  * KW +
-                        kernel_col;
+                        in_channel * (KH * KW) +
+                        kh * KW +
+                        kw;
 
                     sum += input[input_index] *
                            weights[weight_index];
@@ -541,9 +548,10 @@ __kernel void conv2d_fused(
     }
 
     int output_index =
+        batch * (OC * OH * OW) +
         out_channel * (OH * OW) +
-        out_row     * OW +
-        out_col;
+        oh * OW +
+        ow;
 
     output[output_index] = sum;
 }

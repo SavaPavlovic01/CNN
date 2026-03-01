@@ -7,7 +7,7 @@
 
 int main() {
     //dot_center();
-    Tensor image = Tensor::fill({1, 9, 9}, 5.0f);
+    Tensor image = Tensor::fill({1, 1, 9, 9}, 5.0f);
     Tensor w = Tensor::fill({1, 1, 1, 1}, 1.0f);
 
 
