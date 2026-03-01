@@ -434,3 +434,116 @@ __kernel void maxpool2d_backward_naive(
 
     dInput[input_id] = grad_sum;
 }
+
+__kernel void im2col_kernel(
+    __global const float* input,
+    __global float* output,
+
+    const size_t C,
+    const size_t H,
+    const size_t W,
+
+    const size_t KH,
+    const size_t KW,
+
+    const size_t OH,
+    const size_t OW,
+
+    const size_t stride,
+    const size_t padding
+)
+{
+    int col = get_global_id(0); 
+    int row = get_global_id(1); 
+
+    if (col >= OH * OW || row >= C * KH * KW)
+        return;
+
+    int c  = row / (KH * KW);
+    int rem = row % (KH * KW);
+    int kh = rem / KW;
+    int kw = rem % KW;
+
+    int oh = col / OW;
+    int ow = col % OW;
+
+    int ih = oh * stride + kh - padding;
+    int iw = ow * stride + kw - padding;
+
+    float val = 0.0f;
+
+    if (ih >= 0 && ih < H && iw >= 0 && iw < W) {
+        int input_index = c * H * W + ih * W + iw;
+        val = input[input_index];
+    }
+
+    int N = OH * OW;
+    output[row * N + col] = val;
+}
+
+__kernel void conv2d_fused(
+    __global float* input,     
+    __global float* weights,   
+    __global float* output,    
+
+    const size_t C,
+    const size_t H,
+    const size_t W,
+    const size_t KH,
+    const size_t KW,
+    const size_t OC,
+    const size_t OH,
+    const size_t OW,
+    const size_t stride,
+    const size_t padding
+)
+{
+    int out_channel = get_global_id(0);
+    int out_row     = get_global_id(1);
+    int out_col     = get_global_id(2);
+
+    if (out_channel >= OC || out_row >= OH || out_col >= OW)
+        return;
+
+    float sum = 0.0f;
+
+    for (int in_channel = 0; in_channel < C; in_channel++)
+    {
+        for (int kernel_row = 0; kernel_row < KH; kernel_row++)
+        {
+            for (int kernel_col = 0; kernel_col < KW; kernel_col++)
+            {
+                int input_row =
+                    out_row * stride + kernel_row - padding;
+
+                int input_col =
+                    out_col * stride + kernel_col - padding;
+
+                if (input_row >= 0 && input_row < H &&
+                    input_col >= 0 && input_col < W)
+                {
+                    int input_index =
+                        in_channel * H * W +
+                        input_row  * W +
+                        input_col;
+
+                    int weight_index =
+                        out_channel * (C * KH * KW) +
+                        in_channel  * (KH * KW) +
+                        kernel_row  * KW +
+                        kernel_col;
+
+                    sum += input[input_index] *
+                           weights[weight_index];
+                }
+            }
+        }
+    }
+
+    int output_index =
+        out_channel * (OH * OW) +
+        out_row     * OW +
+        out_col;
+
+    output[output_index] = sum;
+}

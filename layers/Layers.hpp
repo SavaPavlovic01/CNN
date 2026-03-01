@@ -5,3 +5,4 @@
 #include "ReLu.hpp"
 #include "MaxPool.hpp"
 #include "Flatten.hpp"
+#include "ConvIm2col.hpp"

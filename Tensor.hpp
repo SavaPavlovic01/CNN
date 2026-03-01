@@ -270,4 +270,19 @@ public:
         return ret;
     }
 
+    // this should have shape C * H * W
+    // weights should have OC * C * KS * KS
+    Tensor im2colConv(const Tensor& weights, size_t padding = 1, size_t stride = 1) const {
+        auto& context = OpenCLContext::get(); 
+        auto kernel = context.get_kernel_by_name("conv2d_fused").value();
+        size_t output_h = (shape[1] + 2 * padding - weights.shape[2]) / stride + 1;
+        size_t output_w = (shape[2] + 2* padding - weights.shape[2]) / stride + 1;
+
+        cl_mem output = context.allocateBuffer(sizeof(float) * weights.shape[0] * output_h * output_w);
+
+        context.setArgs(kernel, data, weights.data, output, shape[0], shape[1], shape[2], weights.shape[2], weights.shape[3], weights.shape[0], output_h, output_w, stride, padding);
+        context.runKernel(kernel, {weights.shape[0], output_h, output_w});
+        return Tensor({weights.shape[0], output_h, output_w}, output);
+    }
+
 };
