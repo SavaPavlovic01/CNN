@@ -555,3 +555,157 @@ __kernel void conv2d_fused(
 
     output[output_index] = sum;
 }
+
+// launch W, H, N * C
+__kernel void conv2d_backward_input_batch(
+    __global float* dOutput,
+    __global float* weights,
+    __global float* dInput,
+
+    const size_t N,
+    const size_t C,
+    const size_t H,
+    const size_t W,
+
+    const size_t OC,
+    const size_t KH,
+    const size_t KW,
+
+    const size_t OH,
+    const size_t OW,
+
+    const size_t stride,
+    const size_t padding
+)
+{
+    int iw = get_global_id(0);
+    int ih = get_global_id(1);
+    int nc = get_global_id(2);
+
+    int batch = nc / C;
+    int ic = nc % C;
+
+    if (batch >= N || ih >= H || iw >= W)
+        return;
+
+    float sum = 0.0f;
+
+    for (int oc = 0; oc < OC; oc++)
+    {
+        for (int kh = 0; kh < KH; kh++)
+        {
+            for (int kw = 0; kw < KW; kw++)
+            {
+                int oh = (ih + padding - kh);
+                int ow = (iw + padding - kw);
+
+                if (oh % stride == 0 && ow % stride == 0)
+                {
+                    oh /= stride;
+                    ow /= stride;
+
+                    if (oh >= 0 && oh < OH &&
+                        ow >= 0 && ow < OW)
+                    {
+                        int dOut_index =
+                            batch * (OC * OH * OW) +
+                            oc * (OH * OW) +
+                            oh * OW +
+                            ow;
+
+                        int weight_index =
+                            oc * (C * KH * KW) +
+                            ic * (KH * KW) +
+                            kh * KW +
+                            kw;
+
+                        sum += weights[weight_index] *
+                               dOutput[dOut_index];
+                    }
+                }
+            }
+        }
+    }
+
+    int input_grad_index =
+        batch * (C * H * W) +
+        ic * (H * W) +
+        ih * W +
+        iw;
+
+    dInput[input_grad_index] = sum;
+}
+
+// launch OC, C, KH * KW
+__kernel void conv2d_backward_weight_batch(
+    __global float* input,
+    __global float* dOutput,
+    __global float* dWeights,
+
+    const size_t N,
+    const size_t C,
+    const size_t H,
+    const size_t W,
+
+    const size_t OC,
+    const size_t KH,
+    const size_t KW,
+
+    const size_t OH,
+    const size_t OW,
+
+    const size_t stride,
+    const size_t padding
+)
+{
+    int oc = get_global_id(0);
+    int ic = get_global_id(1);
+    int kidx = get_global_id(2);
+
+    if (oc >= OC || ic >= C || kidx >= KH * KW)
+        return;
+
+    int kh = kidx / KW;
+    int kw = kidx % KW;
+
+    float sum = 0.0f;
+
+    for (int n = 0; n < N; n++)
+    {
+        for (int oh = 0; oh < OH; oh++)
+        {
+            for (int ow = 0; ow < OW; ow++)
+            {
+                int ih = oh * stride + kh - padding;
+                int iw = ow * stride + kw - padding;
+
+                if (ih >= 0 && ih < H &&
+                    iw >= 0 && iw < W)
+                {
+                    int input_index =
+                        n * (C * H * W) +
+                        ic * (H * W) +
+                        ih * W +
+                        iw;
+
+                    int dOut_index =
+                        n * (OC * OH * OW) +
+                        oc * (OH * OW) +
+                        oh * OW +
+                        ow;
+
+                    sum += input[input_index] *
+                           dOutput[dOut_index];
+                }
+            }
+        }
+    }
+
+    int weight_index =
+        oc * (C * KH * KW) +
+        ic * (KH * KW) +
+        kh * KW +
+        kw;
+
+    dWeights[weight_index] = sum;
+}
