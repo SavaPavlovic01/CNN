@@ -6,12 +6,13 @@
 
 
 int main() {
-    //dot_center();
-    Tensor image = Tensor::fill({1, 1, 9, 9}, 5.0f);
-    Tensor w = Tensor::fill({1, 1, 1, 1}, 1.0f);
+    Tensor input = Tensor::fill({1, 1, 3, 3}, 1.0f);
+    Tensor grad_in = Tensor::fill({1, 1, 3, 3}, 1.0f);
+    ConvIm2Col conv(1, 1, 3);
 
+    Tensor out = conv.forward(input);
 
-    auto res = image.im2colConv(w, 0, 1);
-    printf("%zu, %zu, %zu\n", res.shape[0], res.shape[1], res.shape[2]);
-    res.dump_value();
+    Tensor grad_out = conv.backward(grad_in); 
+    grad_out.dump_value();
+    conv.weights.dump_grad();
 }
